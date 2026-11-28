@@ -171,6 +171,33 @@ export default function App() {
     setSearchQuery('');
   };
 
+  const handleBrokerLogout = async () => {
+    const headers: Record<string, string> = {
+      'X-Requested-With': 'TrendMismatch',
+    };
+    if (brokerToken) headers.Authorization = `Bearer ${brokerToken}`;
+    try {
+      await fetch('/api/broker/logout', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+      });
+    } finally {
+      setBrokerToken(null);
+      setBrokerStatus({
+        connected: false,
+        env: 'PROD',
+        deviceId: null,
+        phoneMasked: null,
+        refDataCount: 0,
+      });
+      setRows([]);
+      setScanError(null);
+      setChartRow(null);
+      setGeminiRow(null);
+    }
+  };
+
   const filteredAndSortedRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
@@ -258,6 +285,7 @@ export default function App() {
         brokerConnected={brokerStatus.connected}
         brokerAccountLabel={brokerStatus.phoneMasked}
         onOpenBroker={() => setBrokerModalOpen(true)}
+        onDisconnectBroker={() => void handleBrokerLogout()}
       />
 
       {/* Top Rung Filters */}
@@ -360,28 +388,7 @@ export default function App() {
         onAuthenticated={(token) => {
           setBrokerToken(token);
         }}
-        onLogout={async () => {
-          const headers: Record<string, string> = {
-            'X-Requested-With': 'TrendMismatch',
-          };
-          if (brokerToken) {
-            headers.Authorization = `Bearer ${brokerToken}`;
-          }
-          await fetch('/api/broker/logout', {
-            method: 'POST',
-            headers,
-            credentials: 'include',
-          }).catch(() => {});
-          setBrokerToken(null);
-          setBrokerStatus({
-            connected: false,
-            env: 'PROD',
-            deviceId: null,
-            phoneMasked: null,
-            refDataCount: 0,
-          });
-          setRows([]);
-        }}
+        onLogout={handleBrokerLogout}
       />
     </div>
   );
