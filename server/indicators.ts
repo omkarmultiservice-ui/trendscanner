@@ -158,7 +158,8 @@ export function computeMarketBiasCerebr(
 
 /**
  * Twin Range Filter by colinmck
- * Exact Pine Script implementation: per1=27, mult1=1.6, per2=55, mult2=2.0
+ * Settings: Fast Period = 27, Fast Range Multiplier = 1.6,
+ * Slow Period = 55, Slow Range Multiplier = 2.0.
  */
 export function computeTwinRangeFilter(closes: number[]): {
   filtSeries: Array<number | null>;
@@ -182,8 +183,12 @@ export function computeTwinRangeFilter(closes: number[]): {
     return smoothed.map((v) => v * m);
   };
 
-  const smrng1 = smoothRng(27, 1.6);
-  const smrng2 = smoothRng(55, 2.0);
+  const fastPeriod = 27;
+  const fastRangeMultiplier = 1.6;
+  const slowPeriod = 55;
+  const slowRangeMultiplier = 2.0;
+  const smrng1 = smoothRng(fastPeriod, fastRangeMultiplier);
+  const smrng2 = smoothRng(slowPeriod, slowRangeMultiplier);
   const smrng = smrng1.map((v, i) => (v + smrng2[i]) / 2);
 
   const filt: number[] = new Array(n).fill(closes[0]);
@@ -232,15 +237,15 @@ export function computeTwinRangeFilter(closes: number[]): {
 
 /**
  * BBWP (Bollinger Band Width Percentile) with 9 SMA Signal Line
- * bbLength = 13, bbMult = 2.0, lookback = 252, signal = 9 SMA
+ * Settings: Lookback = 100, Standard Deviation = 2.0, Basis = SMA(7).
  */
 export function computeBbwpSeries(closes: number[]): {
   bbwpSeries: Array<number | null>;
   bbwpSma9Series: Array<number | null>;
 } {
-  const bbLength = 13;
+  const bbLength = 7;
   const bbMult = 2.0;
-  const lookback = 252;
+  const lookback = 100;
   const n = closes.length;
 
   const basis = computeSmaSeries(closes, bbLength);
@@ -318,15 +323,18 @@ function classifyBbwp(
 }
 
 /**
- * Percentage Volume Oscillator (PVO 12, 26, 9)
+ * Percentage Volume Oscillator (PVO 12, 9, 6)
  */
 export function computePvo(volumes: number[]): { pvo: number; pvoSignal: number } {
   if (volumes.length < 2) return { pvo: 0, pvoSignal: 0 };
   const safeVol = volumes.map((v) => (v > 0 ? v : 1));
-  const ema12 = computeEmaSeries(safeVol, 12) as number[];
-  const ema26 = computeEmaSeries(safeVol, 26) as number[];
-  const pvoSeries = safeVol.map((_, i) => (ema26[i] !== 0 ? ((ema12[i] - ema26[i]) / ema26[i]) * 100 : 0));
-  const signalSeries = computeEmaSeries(pvoSeries, 9) as number[];
+  const fastPeriod = 12;
+  const slowPeriod = 9;
+  const signalPeriod = 6;
+  const fastEma = computeEmaSeries(safeVol, fastPeriod) as number[];
+  const slowEma = computeEmaSeries(safeVol, slowPeriod) as number[];
+  const pvoSeries = safeVol.map((_, i) => (slowEma[i] !== 0 ? ((fastEma[i] - slowEma[i]) / slowEma[i]) * 100 : 0));
+  const signalSeries = computeEmaSeries(pvoSeries, signalPeriod) as number[];
   const last = pvoSeries.length - 1;
   return {
     pvo: round2(pvoSeries[last]),
