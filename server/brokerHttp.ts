@@ -6,7 +6,7 @@ import {
   resolveNubraSession,
   sealBrokerSession,
   type NubraSession,
-} from '../../server/nubra.ts';
+} from './nubra.ts';
 
 export function parseCookie(req: Request): string | null {
   const header = req.headers.cookie;
