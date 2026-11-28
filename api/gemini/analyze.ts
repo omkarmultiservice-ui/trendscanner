@@ -59,7 +59,7 @@ Do not invent data, predict guaranteed outcomes, or mention indicator configurat
   try {
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       contents: prompt,
       config: {
         systemInstruction: 'You are a concise Indian equities technical analyst. Use only the supplied values. Never invent prices or indicator readings. Explain uncertainty and conflicting signals clearly. Do not provide guaranteed predictions.',
