@@ -1,0 +1,8 @@
+{
+  "name": "TrendMismatch",
+  "description": "Indian equities and indices scanner with broker integration, Market Bias CEREBR, Twin Range Filter, BBWP, PVO, Daily EMA, RSI, ADX, Choppiness Index, and Gemini Weekly Pivot Point analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
