@@ -6,6 +6,7 @@ interface TopBarProps {
   brokerConnected: boolean;
   brokerAccountLabel: string | null;
   onOpenBroker: () => void;
+  onDisconnectBroker: () => void;
 }
 
 const UNIVERSE_NAV: Array<{ id: UniverseCategory; label: string }> = [
@@ -21,6 +22,7 @@ export function TopBar({
   brokerConnected,
   brokerAccountLabel,
   onOpenBroker,
+  onDisconnectBroker,
 }: TopBarProps) {
   return (
     <header className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
@@ -54,7 +56,16 @@ export function TopBar({
         })}
       </nav>
 
-      <div className="shrink-0">
+      <div className="shrink-0 flex items-center gap-2">
+        {brokerConnected && (
+          <button
+            type="button"
+            onClick={onDisconnectBroker}
+            className="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          >
+            Disconnect Broker
+          </button>
+        )}
         <button
           type="button"
           onClick={onOpenBroker}
