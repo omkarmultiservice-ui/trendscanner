@@ -323,14 +323,14 @@ function classifyBbwp(
 }
 
 /**
- * Percentage Volume Oscillator (PVO 12, 9, 6)
+ * Percentage Volume Oscillator (Daily PVO 12, 26, 9)
  */
 export function computePvo(volumes: number[]): { pvo: number; pvoSignal: number } {
   if (volumes.length < 2) return { pvo: 0, pvoSignal: 0 };
   const safeVol = volumes.map((v) => (v > 0 ? v : 1));
   const fastPeriod = 12;
-  const slowPeriod = 9;
-  const signalPeriod = 6;
+  const slowPeriod = 26;
+  const signalPeriod = 9;
   const fastEma = computeEmaSeries(safeVol, fastPeriod) as number[];
   const slowEma = computeEmaSeries(safeVol, slowPeriod) as number[];
   const pvoSeries = safeVol.map((_, i) => (slowEma[i] !== 0 ? ((fastEma[i] - slowEma[i]) / slowEma[i]) * 100 : 0));
