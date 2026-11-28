@@ -2,6 +2,19 @@ import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type { NubraStatusResponse } from '../types/market';
 
+
+async function readApiJson<T>(response: Response): Promise<T> {
+  const text = await response.text();
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    const preview = text.replace(/\s+/g, ' ').slice(0, 180);
+    throw new Error(
+      `Broker API returned a non-JSON response (HTTP ${response.status}). ${preview || 'Check the Vercel API deployment.'}`,
+    );
+  }
+}
+
 interface BrokerModalProps {
   open: boolean;
   status: NubraStatusResponse;
@@ -46,11 +59,11 @@ export function BrokerModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, pin: digitsOnlyPin, env }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         pendingId?: string;
         message?: string;
         error?: string;
-      };
+      }>(res);
       if (!res.ok || !json.pendingId) {
         throw new Error(json.error ?? 'Failed to send Broker OTP');
       }
@@ -77,13 +90,13 @@ export function BrokerModal({
         credentials: 'include',
         body: JSON.stringify({ pendingId, otp }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         completed?: boolean;
         requiresPin?: boolean;
         sessionId?: string;
         message?: string;
         error?: string;
-      };
+      }>(res);
       if (!res.ok) {
         throw new Error(json.error ?? 'OTP verification failed');
       }
@@ -94,6 +107,7 @@ export function BrokerModal({
         setPin('');
         onClose();
       } else {
+        if (json.pendingId) setPendingId(json.pendingId);
         setInfo(json.message ?? 'Enter your 4-digit MPIN to complete sign-in.');
         setStep('pin');
       }
@@ -116,7 +130,7 @@ export function BrokerModal({
         credentials: 'include',
         body: JSON.stringify({ pendingId, pin }),
       });
-      const json = (await res.json()) as { sessionId?: string; error?: string };
+      const json = await readApiJson<{ sessionId?: string; error?: string }>(res);
       if (!res.ok || !json.sessionId) {
         throw new Error(json.error ?? 'MPIN verification failed');
       }

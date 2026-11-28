@@ -37,10 +37,10 @@ interface PendingOtpSession {
   phoneMasked: string;
   env: 'PROD' | 'UAT';
   createdAt: number;
+  expiresAt: number;
 }
 
 const activeSessions = new Map<string, NubraSession>();
-const pendingOtps = new Map<string, PendingOtpSession>();
 
 // Ephemeral fallback key used only when BROKER_SESSION_SECRET is not provided in env
 const EPHEMERAL_FALLBACK_KEY = crypto.randomBytes(32);
@@ -48,9 +48,50 @@ const EPHEMERAL_FALLBACK_KEY = crypto.randomBytes(32);
 function getSessionEncryptionKey(): Buffer {
   const envSecret = process.env.BROKER_SESSION_SECRET?.trim();
   if (!envSecret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('BROKER_SESSION_SECRET is required in production. Add it to Vercel Environment Variables.');
+    }
     return EPHEMERAL_FALLBACK_KEY;
   }
   return crypto.createHash('sha256').update(envSecret, 'utf8').digest();
+}
+
+// OTP state is carried as an authenticated encrypted token rather than an in-memory
+// Map entry. This is required because Vercel may route consecutive requests to
+// different serverless instances.
+function sealPendingOtp(pending: PendingOtpSession): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getSessionEncryptionKey(), iv);
+  const encrypted = Buffer.concat([
+    cipher.update(JSON.stringify(pending), 'utf8'),
+    cipher.final(),
+  ]);
+  return `p1.${iv.toString('base64url')}.${cipher.getAuthTag().toString('base64url')}.${encrypted.toString('base64url')}`;
+}
+
+function unsealPendingOtp(token: string): PendingOtpSession | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 4 || parts[0] !== 'p1') return null;
+    const decipher = crypto.createDecipheriv(
+      'aes-256-gcm',
+      getSessionEncryptionKey(),
+      Buffer.from(parts[1], 'base64url'),
+    );
+    decipher.setAuthTag(Buffer.from(parts[2], 'base64url'));
+    const decrypted = Buffer.concat([
+      decipher.update(Buffer.from(parts[3], 'base64url')),
+      decipher.final(),
+    ]);
+    const pending = JSON.parse(decrypted.toString('utf8')) as PendingOtpSession;
+    if (!pending.phone || !pending.pin || !pending.tempToken ||
+        !pending.deviceId || !pending.expiresAt || pending.expiresAt <= Date.now()) {
+      return null;
+    }
+    return pending;
+  } catch {
+    return null;
+  }
 }
 
 export function sealBrokerSession(session: NubraSession): string {
@@ -263,15 +304,16 @@ export async function nubraSendOtp(
     }
   }
 
-  const pendingId = crypto.randomBytes(16).toString('hex');
-  pendingOtps.set(pendingId, {
+  const now = Date.now();
+  const pendingId = sealPendingOtp({
     phone: cleanPhone,
     pin: cleanPin,
     tempToken: latestTempToken,
     deviceId,
     phoneMasked: maskPhone(cleanPhone),
     env,
-    createdAt: Date.now(),
+    createdAt: now,
+    expiresAt: now + 10 * 60 * 1000,
   });
 
   return {
@@ -292,8 +334,9 @@ export async function nubraVerifyOtp(
   sealedToken?: string;
   phoneMasked: string;
   message: string;
+  pendingId?: string;
 }> {
-  const pending = pendingOtps.get(pendingId);
+  const pending = unsealPendingOtp(pendingId);
   if (!pending) {
     throw new Error('OTP session expired or not found. Please request a new OTP.');
   }
@@ -338,7 +381,6 @@ export async function nubraVerifyOtp(
         pending.phoneMasked,
         pending.env,
       );
-      pendingOtps.delete(pendingId);
       const sealedToken = sealBrokerSession(session);
       return {
         completed: true,
@@ -369,11 +411,11 @@ export async function nubraVerifyOtp(
     }
 
     pending.authToken = authToken;
+    pending.expiresAt = Date.now() + 10 * 60 * 1000;
   }
 
   // Step 4: Verify 4-digit MPIN using Authorization: Bearer <auth_token> (no x-temp-token)
   const pinResult = await executeVerifyPin(pending, authToken, pending.pin);
-  pendingOtps.delete(pendingId);
 
   return {
     completed: true,
@@ -448,14 +490,13 @@ export async function nubraVerifyPin(
   phoneMasked: string;
   refDataCount: number;
 }> {
-  const pending = pendingOtps.get(pendingId);
+  const pending = unsealPendingOtp(pendingId);
   if (!pending) {
     throw new Error('Verification session expired. Please restart Broker login.');
   }
 
   const bearer = pending.authToken ?? pending.tempToken;
   const result = await executeVerifyPin(pending, bearer, pin);
-  pendingOtps.delete(pendingId);
   return result;
 }
 

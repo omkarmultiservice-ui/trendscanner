@@ -1,0 +1,31 @@
+TrendScanner Broker Connect patch
+
+Changed files:
+- server/nubra.ts
+- server/brokerHttp.ts
+- src/components/BrokerModal.tsx
+- api/broker/send-otp.ts
+- api/broker/verify-otp.ts
+- api/broker/verify-pin.ts
+- api/broker/status.ts
+- api/broker/logout.ts
+
+What this changes:
+1. Adds Vercel serverless API endpoints for the five existing /api/broker routes.
+2. Replaces process-local pending OTP state with an authenticated encrypted pending token,
+   so OTP verification can complete even if Vercel serves requests on different instances.
+3. Refreshes the pending token after OTP verification when the broker requires the MPIN step.
+4. Gives the frontend a readable message if an endpoint returns HTML/non-JSON.
+
+Before deploying:
+- In Vercel > TrendScanner project > Settings > Environment Variables, add
+  BROKER_SESSION_SECRET with a long random secret (at least 32 random bytes/characters).
+- Apply it to Production (and Preview if you test Preview deployments), then redeploy.
+- Do not add your broker MPIN, OTP, or password as environment variables.
+- Keep the project’s existing NUBRA_ENV setting as PROD for the live broker.
+
+Important:
+- This patch is only for TrendScanner.
+- Do not replace server.ts or any unrelated scanner files.
+- Broker authentication still requires a live test using your own registered mobile,
+  MPIN and SMS OTP. The code patch cannot verify a real broker account from here.
