@@ -32,9 +32,18 @@ export function GeminiModal({ row, onClose }: GeminiModalProps) {
       body: JSON.stringify({ row }),
     })
       .then(async (res) => {
-        const json = (await res.json()) as GeminiAnalysisResponse & { error?: string };
-        if (!res.ok) throw new Error(json.error ?? 'Failed to run Gemini analysis');
-        return json;
+        const body = await res.text();
+        let json: (GeminiAnalysisResponse & { error?: string }) | null = null;
+        try {
+          json = JSON.parse(body) as GeminiAnalysisResponse & { error?: string };
+        } catch {
+          const preview = body.replace(/\\s+/g, ' ').slice(0, 200);
+          throw new Error(
+            `Gemini API returned a non-JSON response (HTTP ${res.status}). ${preview || 'Check that the Gemini endpoint is deployed.'}`,
+          );
+        }
+        if (!res.ok) throw new Error(json?.error ?? 'Failed to run Gemini analysis');
+        return json as GeminiAnalysisResponse;
       })
       .then((data) => {
         if (!cancelled) setAnalysis(data);
