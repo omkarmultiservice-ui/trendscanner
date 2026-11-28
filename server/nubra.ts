@@ -405,6 +405,7 @@ export async function nubraVerifyOtp(
       return {
         completed: false,
         requiresPin: true,
+        pendingId: sealPendingOtp(pending),
         phoneMasked: pending.phoneMasked,
         message: String(payload.message ?? 'OTP verified. Enter your 4-digit MPIN.'),
       };
