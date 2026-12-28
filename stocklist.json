@@ -1,0 +1,64 @@
+{
+  "stocks": [
+    {
+      "id": 1,
+      "symbol": "RELIANCE",
+      "spot": "1304.60",
+      "strategy": "IronCondor",
+      "expiry": "20270126",
+      "DTE": "31",
+      "maxprofit": "4000", 
+      "maxloss": "6500", 
+      "breakevens-1":"1400"	
+      "breakevens-2":"1200"
+    },
+    {
+      "id": 2,
+      "symbol": "ICICIBANK",
+      "spot": "1601.5",
+      "strategy": "PutSpread",
+      "expiry": "20270126",
+      "DTE": "31",
+      "maxprofit": "4000", 
+      "maxloss": "9000", 
+      "breakevens-1":"1500"	
+      "breakevens-2":"1900"
+    },
+    {
+      "id": 3,
+      "symbol": "HDFCBANK",
+      "spot": "846.25",
+      "strategy": "PutSpread",
+      "expiry": "20270126",
+      "DTE": "31",
+      "maxprofit": "5000", 
+      "maxloss": "8500", 
+      "breakevens-1":"1100"	
+      "breakevens-2":"780"
+    },
+    {
+      "id": 4,
+      "symbol": "BHARTIARTL",
+      "spot": "2000.80",
+      "strategy": "PutSpread",
+      "expiry": "20270126",
+      "DTE": "31",
+      "maxprofit": "6000", 
+      "maxloss": "11000", 
+      "breakevens-1":"2300"	
+      "breakevens-2":"1900"
+    },
+    {
+      "id": 5,
+      "symbol": "SUNPHARMA",
+      "spot": "2130",
+      "strategy": "CallSpread",
+      "expiry": "20270126",
+      "DTE": "31",
+      "maxprofit": "4500", 
+      "maxloss": "8300", 
+      "breakevens-1":"1800"	
+      "breakevens-2":"2300"
+    }
+  ]
+}
